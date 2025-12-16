@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Polygon Staking Portal - Real USDT Staking</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #e6e6e6;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      padding: 30px 0;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #00d4ff;
+    }
+    
+    h1 {
+      color: #00d4ff;
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+    
+    .subtitle {
+      color: #7b61ff;
+      font-size: 1.1rem;
+    }
+    
+    /* Connection Status */
+    .connection-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid #00d4ff;
+      border-radius: 10px;
+      padding: 15px 20px;
+      margin-bottom: 30px;
+    }
+    
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff4d4d;
+    }
+    
+    .status-dot.connected {
+      background: #00ff88;
+    }
+    
+    /* Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+    
+    .card {
+      background: rgba(22, 27, 34, 0.9);
+      border-radius: 15px;
+      padding: 25px;
+      border: 1px solid rgba(123, 97, 255, 0.3);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: #7b61ff;
+    }
+    
+    .card h2 {
+      color: #7b61ff;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(123, 97, 255, 0.3);
+    }
+    
+    /* Balance Display */
+    .balance-display {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #00d4ff;
+      margin: 15px 0;
+      text-align: center;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 5px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff 0%, #0077ff 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0077ff 0%, #00d4ff 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4);
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: linear-gradient(135deg, #00cc66 0%, #00ff88 100%);
+      transform: translateY(-2px);
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #ff4d4d 0%, #cc0000 100%);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #cc0000 0%, #ff4d4d 100%);
+      transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    
+    /* Inputs */
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 8px;
+      color: white;
+      font-size: 1rem;
+      margin: 10px 0;
+    }
+    
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #00d4ff;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    /* Info Rows */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .info-label {
+      color: #999;
+    }
+    
+    .info-value {
+      color: #00d4ff;
+      font-weight: bold;
+      font-family: monospace;
+    }
+    
+    /* Alert */
+    .alert {
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .alert-info {
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid #00d4ff;
+      color: #00d4ff;
+    }
+    
+    .alert-success {
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid #00ff88;
+      color: #00ff88;
+    }
+    
+    .alert-error {
+      background: rgba(255, 77, 77, 0.1);
+      border: 1px solid #ff4d4d;
+      color: #ff4d4d;
+    }
+    
+    /* Loading */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #00d4ff;
+      animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Admin Section */
+    .admin-section {
+      background: rgba(255, 77, 77, 0.05);
+      border: 1px solid #ff4d4d;
+    }
+    
+    .admin-section h2 {
+      color: #ff4d4d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔥 Polygon USDT Staking</h1>
+      <p class="subtitle">Stake USDT · Earn Real Rewards · Polygon Mainnet</p>
+    </header>
+    
+    <!-- Connection Status Bar -->
+    <div class="connection-status">
+      <div class="status-item">
+        <span>Network:</span>
+        <span id="networkStatus">Disconnected</span>
+        <div class="status-dot" id="networkDot"></div>
+      </div>
+      <div class="status-item">
+        <span>Wallet:</span>
+        <span id="walletStatus">Not Connected</span>
+        <div class="status-dot" id="walletDot"></div>
+      </div>
+      <button class="btn btn-primary" id="connectBtn">
+        <i class="fas fa-plug"></i> Connect Wallet
+      </button>
+    </div>
+    
+    <div class="card-grid">
+      <!-- Wallet Card -->
+      <div class="card">
+        <h2>💰 Your Wallet</h2>
+        <div class="info-row">
+          <span class="info-label">Account:</span>
+          <span class="info-value" id="accountDisplay">Not connected</span>
+        </div>
+        <div class="balance-display">
+          <div>MATIC: <span id="maticBalance">0</span></div>
+          <div>USDT: <span id="usdtBalance">0</span></div>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Network:</span>
+          <span class="info-value" id="networkName">Polygon Mainnet</span>
+        </div>
+      </div>
+      
+      <!-- Staking Card -->
+      <div class="card">
+        <h2>⚡ Stake USDT</h2>
+        <div class="alert alert-info">
+          <small>1. Enter amount → 2. Approve → 3. Stake</small>
+        </div>
+        
+        <input type="number" id="stakeAmount" placeholder="Enter USDT amount" min="0" step="0.01">
+        
+        <div style="display: flex; gap: 10px; margin: 15px 0;">
+          <button class="btn btn-success" id="approveBtn" disabled>
+            <span id="approveText">Approve USDT</span>
+          </button>
+          <button class="btn btn-primary" id="stakeBtn" disabled>
+            <span id="stakeText">Stake Now</span>
+          </button>
+        </div>
+        
+        <div class="info-row">
+          <span class="info-label">Allowance:</span>
+          <span class="info-value" id="allowanceDisplay">0 USDT</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Contract Info Card -->
+    <div class="card">
+      <h2>📄 Contract Information</h2>
+      <div class="info-row">
+        <span class="info-label">Contract Address:</span>
+        <span class="info-value">0xE08B344FE5c01878b728ea3A19721f8409C1B8a4</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">USDT Address:</span>
+        <span class="info-value">0xc2132D05D31c914a87C6611C10748AEb04B58e8F</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Admin Address:</span>
+        <span class="info-value" id="adminAddress">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Contract USDT Balance:</span>
+        <span class="info-value" id="contractBalance">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Your Staked Amount:</span>
+        <span class="info-value" id="userStaked">0 USDT</span>
+      </div>
+    </div>
+    
+    <!-- Admin Section (Only visible to admin) -->
+    <div class="card admin-section" id="adminSection" style="display: none;">
+      <h2>🔧 Admin Controls</h2>
+      <div class="alert alert-error">
+        <strong>Warning:</strong> Admin-only functions. Use with caution.
+      </div>
+      <div style="text-align: center; margin: 20px 0;">
+        <button class="btn btn-danger" id="withdrawBtn">
+          <i class="fas fa-fire"></i> Emergency Withdraw All USDT
+        </button>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Contract Owner:</span>
+        <span class="info-value" id="ownerAddress">Loading...</span>
+      </div>
+    </div>
+    
+    <!-- Transaction Status -->
+    <div class="alert" id="transactionAlert" style="display: none;">
+      <span id="alertIcon"></span>
+      <span id="alertMessage"></span>
+    </div>
+  </div>
+
+  <script>
+    // ================= CONFIGURATION =================
+    // Polygon Mainnet Configuration
+    const CONFIG = {
+      POLYGON_CHAIN_ID: "0x89", // 137 in hex
+      POLYGON_RPC: "https://polygon-rpc.com",
+      CONTRACT_ADDRESS: "0xE08B344FE5c01878b728ea3A19721f8409C1B8a4",
+      USDT_ADDRESS: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"
+    };
+    
+    // Contract ABI - Using YOUR original ABI
+    const CONTRACT_ABI = [
+      {"inputs":[{"internalType":"address","name":"_usdtAddress","type":"address"}],"stateMutability":"payable","type":"constructor"},
+      {"inputs":[],"name":"admin","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"emergencyWithdraw","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[],"name":"getUSDTbalance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"stake","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[],"name":"usdtToken","outputs":[{"internalType":"contract IERC20","name":"","type":"address"}],"stateMutability":"view","type":"function"}
+    ];
+    
+    // USDT ABI - Minimum required functions
+    const USDT_ABI = [
+      "function balanceOf(address owner) view returns (uint256)",
+      "function decimals() view returns (uint8)",
+      "function symbol() view returns (string)",
+      "function approve(address spender, uint256 amount) returns (bool)",
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function transfer(address to, uint256 amount) returns (bool)"
+    ];
+    
+    // ================= STATE MANAGEMENT =================
+    let state = {
+      provider: null,
+      signer: null,
+      account: null,
+      contract: null,
+      usdt: null,
+      isConnected: false,
+      isCorrectNetwork: false,
+      userBalances: {
+        matic: "0",
+        usdt: "0"
+      },
+      contractInfo: {
+        admin: "",
+        usdtBalance: "0",
+        userStake: "0"
+      }
+    };
+    
+    // ================= DOM ELEMENTS =================
+    const elements = {
+      connectBtn: document.getElementById('connectBtn'),
+      networkStatus: document.getElementById('networkStatus'),
+      walletStatus: document.getElementById('walletStatus'),
+      networkDot: document.getElementById('networkDot'),
+      walletDot: document.getElementById('walletDot'),
+      accountDisplay: document.getElementById('accountDisplay'),
+      maticBalance: document.getElementById('maticBalance'),
+      usdtBalance: document.getElementById('usdtBalance'),
+      networkName: document.getElementById('networkName'),
+      stakeAmount: document.getElementById('stakeAmount'),
+      approveBtn: document.getElementById('approveBtn'),
+      stakeBtn: document.getElementById('stakeBtn'),
+      approveText: document.getElementById('approveText'),
+      stakeText: document.getElementById('stakeText'),
+      allowanceDisplay: document.getElementById('allowanceDisplay'),
+      adminAddress: document.getElementById('adminAddress'),
+      contractBalance: document.getElementById('contractBalance'),
+      userStaked: document.getElementById('userStaked'),
+      adminSection: document.getElementById('adminSection'),
+      ownerAddress: document.getElementById('ownerAddress'),
+      withdrawBtn: document.getElementById('withdrawBtn'),
+      transactionAlert: document.getElementById('transactionAlert'),
+      alertIcon: document.getElementById('alertIcon'),
+      alertMessage: document.getElementById('alertMessage')
+    };
+    
+    // ================= INITIALIZATION =================
+    document.addEventListener('DOMContentLoaded', initializeApp);
+    
+    async function initializeApp() {
+      // Check if MetaMask is installed
+      if (typeof window.ethereum === 'undefined') {
+        showAlert('error', 'MetaMask not found. Please install MetaMask to use this dApp.');
+        disableAllButtons();
+        return;
+      }
+      
+      // Setup event listeners
+      setupEventListeners();
+      
+      // Check initial connection state
+      await checkInitialConnection();
+    }
+    
+    function setupEventListeners() {
+      // Connect button
+      elements.connectBtn.addEventListener('click', connectWallet);
+      
+      // Stake buttons
+      elements.approveBtn.addEventListener('click', approveUSDT);
+      elements.stakeBtn.addEventListener('click', stakeUSDT);
+      elements.withdrawBtn.addEventListener('click', withdrawUSDT);
+      
+      // Input events
+      elements.stakeAmount.addEventListener('input', updateButtonStates);
+      
+      // MetaMask events
+      if (window.ethereum) {
+        window.ethereum.on('accountsChanged', handleAccountsChanged);
+        window.ethereum.on('chainChanged', handleChainChanged);
+      }
+    }
+    
+    // ================= WALLET CONNECTION =================
+    async function checkInitialConnection() {
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) {
+          await connectWallet();
+        }
+      } catch (error) {
+        console.log('No previous connection found');
+      }
+    }
+    
+    async function connectWallet() {
+      try {
+        showLoading('Connecting to wallet...');
+        
+        // Check network
+        await checkNetwork();
+        
+        // Request accounts
+        const accounts = await window.ethereum.request({
+          method: 'eth_requestAccounts'
+        });
+        
+        if (!accounts || accounts.length === 0) {
+          throw new Error('No accounts found');
+        }
+        
+        // Initialize provider and signer
+        state.provider = new ethers.BrowserProvider(window.ethereum);
+        state.signer = await state.provider.getSigner();
+        state.account = accounts[0];
+        
+        // Initialize contracts
+        await initializeContracts();
+        
+        // Update UI
+        updateConnectionUI();
+        
+        // Load all data
+        await loadAllData();
+        
+        showAlert('success', 'Wallet connected successfully!');
+        
+      } catch (error) {
+        console.error('Connection error:', error);
+        showAlert('error', `Connection failed: ${error.message}`);
+        resetConnection();
+      } finally {
+        hideLoading();
+      }
+    }
+    
+    async function checkNetwork() {
+      try {
+        const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+        
+        if (chainId === CONFIG.POLYGON_CHAIN_ID) {
+          state.isCorrectNetwork = true;
+          elements.networkStatus.textContent = 'Polygon Mainnet';
+          elements.networkDot.className = 'status-dot connected';
+          elements.networkName.textContent = 'Polygon Mainnet';
+          return true;
+        } else {
+          state.isCorrectNetwork = false;
+          elements.networkStatus.textContent = 'Wrong Network';
+          elements.networkDot.className = 'status-dot';
+          
+          // Try to switch network
+          await switchToPolygon();
+          return false;
+        }
+      } catch (error) {
+        console.error('Network check error:', error);
+        return false;
+      }
+    }
+    
+    async function switchToPolygon() {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: CONFIG.POLYGON_CHAIN_ID }]
+        });
+        return true;
+      } catch (switchError) {
+        // If network not added, add it
+        if (switchError.code === 4902) {
+          try {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: CONFIG.POLYGON_CHAIN_ID,
+                chainName: 'Polygon Mainnet',
+                rpcUrls: [CONFIG.POLYGON_RPC],
+                nativeCurrency: {
+                  name: 'MATIC',
+                  symbol: 'MATIC',
+                  decimals: 18
+                },
+                blockExplorerUrls: ['https://polygonscan.com/']
+              }]
+            });
+            return true;
+          } catch (addError) {
+            showAlert('error', 'Failed to add Polygon network');
+            return false;
+          }
+        }
+        showAlert('error', 'Failed to switch to Polygon network');
+        return false;
+      }
+    }
+    
+    async function initializeContracts() {
+      try {
+        // Initialize USDT contract
+        state.usdt = new ethers.Contract(
+          CONFIG.USDT_ADDRESS,
+          USDT_ABI,
+          state.signer
+        );
+        
+        // Initialize your staking contract
+        state.contract = new ethers.Contract(
+          CONFIG.CONTRACT_ADDRESS,
+          CONTRACT_ABI,
+          state.signer
+        );
+        
+        // Verify contract addresses match
+        const contractUSDT = await state.contract.usdtToken();
+        if (contractUSDT.toLowerCase() !== CONFIG.USDT_ADDRESS.toLowerCase()) {
+          console.warn('Contract USDT address differs from configured address');
+        }
+        
+      } catch (error) {
+        console.error('Contract initialization error:', error);
+        throw error;
+      }
+    }
+    
+    // ================= DATA LOADING =================
+    async function loadAllData() {
+      try {
+        await Promise.all([
+          loadWalletBalances(),
+          loadContractInfo(),
+          checkAllowance()
+        ]);
+        updateButtonStates();
+      } catch (error) {
+        console.error('Data loading error:', error);
+      }
+    }
+    
+    async function loadWalletBalances() {
+      if (!state.provider || !state.account) return;
+      
+      try {
+        // Load MATIC balance
+        const maticBalance = await state.provider.getBalance(state.account);
+        state.userBalances.matic = ethers.formatEther(maticBalance);
+        elements.maticBalance.textContent = parseFloat(state.userBalances.matic).toFixed(4);
+        
+        // Load USDT balance
+        const usdtBalance = await state.usdt.balanceOf(state.account);
+        const decimals = await state.usdt.decimals();
+        state.userBalances.usdt = ethers.formatUnits(usdtBalance, decimals);
+        elements.usdtBalance.textContent = parseFloat(state.userBalances.usdt).toFixed(2);
+        
+      } catch (error) {
+        console.error('Balance loading error:', error);
+      }
+    }
+    
+    async function loadContractInfo() {
+      if (!state.contract || !state.usdt) return;
+      
+      try {
+        // Load admin address
+        const admin = await state.contract.admin();
+        state.contractInfo.admin = admin;
+        elements.adminAddress.textContent = shortenAddress(admin);
+        
+        // Check if user is admin
+        if (state.account && state.account.toLowerCase() === admin.toLowerCase()) {
+          elements.adminSection.style.display = 'block';
+          elements.ownerAddress.textContent = shortenAddress(state.account);
+        }
+        
+        // Load contract USDT balance
+        const contractBalance = await state.contract.getUSDTbalance();
+        const decimals = await state.usdt.decimals();
+        state.contractInfo.usdtBalance = ethers.formatUnits(contractBalance, decimals);
+        elements.contractBalance.textContent = parseFloat(state.contractInfo.usdtBalance).toFixed(2) + ' USDT';
+        
+        // Note: Your contract doesn't have getUserStake function, so we'll show 0
+        elements.userStaked.textContent = '0 USDT';
+        
+      } catch (error) {
+        console.error('Contract info loading error:', error);
+      }
+    }
+    
+    async function checkAllowance() {
+      if (!state.usdt || !state.account) return;
+      
+      try {
+        const allowance = await state.usdt.allowance(state.account, CONFIG.CONTRACT_ADDRESS);
+        const decimals = await state.usdt.decimals();
+        const allowanceFormatted = ethers.formatUnits(allowance, decimals);
+        
+        elements.allowanceDisplay.textContent = parseFloat(allowanceFormatted).toFixed(2) + ' USDT';
+        
+        // Check if allowance is sufficient for current stake amount
+        const stakeAmount = parseFloat(elements.stakeAmount.value) || 0;
+        if (parseFloat(allowanceFormatted) >= stakeAmount && stakeAmount > 0) {
+          elements.approveBtn.disabled = true;
+          elements.approveText.textContent = 'Already Approved';
+          elements.stakeBtn.disabled = false;
+        }
+        
+      } catch (error) {
+        console.error('Allowance check error:', error);
+      }
+    }
+    
+    // ================= TRANSACTIONS =================
+    async function approveUSDT() {
+      const amount = elements.stakeAmount.value;
+      if (!amount || parseFloat(amount) <= 0) {
+        showAlert('error', 'Please enter a valid amount');
+        return;
+      }
+      
+      try {
+        showLoading('Approving USDT...');
+        
+        const decimals = await state.usdt.decimals();
+        const amountInWei = ethers.parseUnits(amount, decimals);
+        
+        // Check current allowance first
+        const currentAllowance = await state.usdt.allowance(state.account, CONFIG.CONTRACT_ADDRESS);
+        if (currentAllowance >= amountInWei) {
+          showAlert('success', 'Already approved!');
+          elements.approveBtn.disabled = true;
+          elements.approveText.textContent = 'Already Approved';
+          elements.stakeBtn.disabled = false;
+          return;
+        }
+        
+        const tx = await state.usdt.approve(CONFIG.CONTRACT_ADDRESS, amountInWei);
+        showAlert('info', 'Transaction sent. Waiting for confirmation...');
+        
+        await tx.wait();
+        
+        showAlert('success', 'Approval successful!');
+        elements.approveBtn.disabled = true;
+        elements.approveText.textContent = 'Approved ✓';
+        elements.stakeBtn.disabled = false;
+        
+        // Update allowance display
+        await checkAllowance();
+        
+      } catch (error) {
+        console.error('Approval error:', error);
+        showAlert('error', `Approval failed: ${error.message}`);
+      } finally {
+        hideLoading();
+      }
+    }
+    
+    async function stakeUSDT() {
+      const amount = elements.stakeAmount.value;
+      if (!amount || parseFloat(amount) <= 0) {
+        showAlert('error', 'Please enter a valid amount');
+        return;
+      }
+      
+      try {
+        showLoading('Staking USDT...');
+        
+        const decimals = await state.usdt.decimals();
+        const amountInWei = ethers.parseUnits(amount, decimals);
+        
+        // Check allowance
+        const allowance = await state.usdt.allowance(state.account, CONFIG.CONTRACT_ADDRESS);
+        if (allowance < amountInWei) {
+          showAlert('error', 'Insufficient allowance. Please approve first.');
+          return;
+        }
+        
+        // Check balance
+        const balance = await state.usdt.balanceOf(state.account);
+        if (balance < amountInWei) {
+          showAlert('error', 'Insufficient USDT balance');
+          return;
+        }
+        
+        const tx = await state.contract.stake(amountInWei);
+        showAlert('info', 'Transaction sent. Staking in progress...');
+        
+        await tx.wait();
+        
+        showAlert('success', 'Staking successful!');
+        
+        // Clear input and reset buttons
+        elements.stakeAmount.value = '';
+        elements.approveBtn.disabled = true;
+        elements.stakeBtn.disabled = true;
+        elements.approveText.textContent = 'Approve USDT';
+        
+        // Reload data
+        await loadAllData();
+        
+      } catch (error) {
+        console.error('Staking error:', error);
+        showAlert('error', `Staking failed: ${error.message}`);
+      } finally {
+        hideLoading();
+      }
+    }
+    
+    async function withdrawUSDT() {
+      if (!confirm('⚠️ ARE YOU SURE?\n\nThis will withdraw ALL USDT from the contract to the admin address.\n\nThis action cannot be undone.')) {
+        return;
+      }
+      
+      try {
+        showLoading('Withdrawing USDT...');
+        
+        const tx = await state.contract.emergencyWithdraw();
+        showAlert('info', 'Withdrawal transaction sent...');
+        
+        await tx.wait();
+        
+        showAlert('success', 'Emergency withdrawal successful!');
+        
+        // Reload contract balance
+        await loadContractInfo();
+        
+      } catch (error) {
+        console.error('Withdrawal error:', error);
+        showAlert('error', `Withdrawal failed: ${error.message}`);
+      } finally {
+        hideLoading();
+      }
+    }
+    
+    // ================= UI UPDATES =================
+    function updateConnectionUI() {
+      state.isConnected = true;
+      
+      // Update status indicators
+      elements.walletStatus.textContent = 'Connected';
+      elements.walletDot.className = 'status-dot connected';
+      
+      // Update account display
+      elements.accountDisplay.textContent = shortenAddress(state.account);
+      
+      // Update button
+      elements.connectBtn.innerHTML = '<i class="fas fa-check"></i> Connected';
+      elements.connectBtn.disabled = true;
+    }
+    
+    function updateButtonStates() {
+      const amount = parseFloat(elements.stakeAmount.value) || 0;
+      const hasAmount = amount > 0;
+      
+      // Enable/disable approve button
+      elements.approveBtn.disabled = !hasAmount || !state.isConnected;
+      
+      // Stake button starts disabled until approval
+      elements.stakeBtn.disabled = true;
+      
+      // If amount entered and connected, check allowance
+      if (hasAmount && state.isConnected && state.usdt) {
+        checkAllowance();
+      }
+    }
+    
+    function resetConnection() {
+      state = {
+        provider: null,
+        signer: null,
+        account: null,
+        contract: null,
+        usdt: null,
+        isConnected: false,
+        isCorrectNetwork: false,
+        userBalances: {
+          matic: "0",
+          usdt: "0"
+        },
+        contractInfo: {
+          admin: "",
+          usdtBalance: "0",
+          userStake: "0"
+        }
+      };
+      
+      // Reset UI
+      elements.walletStatus.textContent = 'Not Connected';
+      elements.walletDot.className = 'status-dot';
+      elements.accountDisplay.textContent = 'Not connected';
+      elements.maticBalance.textContent = '0';
+      elements.usdtBalance.textContent = '0';
+      elements.connectBtn.innerHTML = '<i class="fas fa-plug"></i> Connect Wallet';
+      elements.connectBtn.disabled = false;
+      elements.approveBtn.disabled = true;
+      elements.stakeBtn.disabled = true;
+      elements.adminSection.style.display = 'none';
+    }
+    
+    function disableAllButtons() {
+      elements.connectBtn.disabled = true;
+      elements.approveBtn.disabled = true;
+      elements.stakeBtn.disabled = true;
+      elements.withdrawBtn.disabled = true;
+    }
+    
+    // ================= EVENT HANDLERS =================
+    async function handleAccountsChanged(accounts) {
+      if (accounts.length === 0) {
+        // User disconnected wallet
+        resetConnection();
+        showAlert('info', 'Wallet disconnected');
+      } else {
+        // User switched accounts
+        state.account = accounts[0];
+        await connectWallet();
+      }
+    }
+    
+    async function handleChainChanged(chainId) {
+      window.location.reload();
+    }
+    
+    // ================= HELPER FUNCTIONS =================
+    function shortenAddress(address) {
+      if (!address) return '';
+      return `${address.slice(0, 6)}...${address.slice(-4)}`;
+    }
+    
+    function showAlert(type, message) {
+      elements.alertIcon.innerHTML = getAlertIcon(type);
+      elements.alertMessage.textContent = message;
+      elements.transactionAlert.className = `alert alert-${type}`;
+      elements.transactionAlert.style.display = 'flex';
+      
+      // Auto-hide success/info alerts after 5 seconds
+      if (type === 'success' || type === 'info') {
+        setTimeout(() => {
+          elements.transactionAlert.style.display = 'none';
+        }, 5000);
+      }
+    }
+    
+    function getAlertIcon(type) {
+      switch(type) {
+        case 'success': return '✓';
+        case 'error': return '✗';
+        case 'info': return 'ℹ';
+        default: return '';
+      }
+    }
+    
+    function showLoading(text) {
+      elements.connectBtn.innerHTML = `<div class="loading"></div> ${text}`;
+      elements.connectBtn.disabled = true;
+    }
+    
+    function hideLoading() {
+      if (state.isConnected) {
+        elements.connectBtn.innerHTML = '<i class="fas fa-check"></i> Connected';
+      } else {
+        elements.connectBtn.innerHTML = '<i class="fas fa-plug"></i> Connect Wallet';
+      }
+      elements.connectBtn.disabled = !state.isConnected;
+    }
+  </script>
+  
+  <!-- Font Awesome Icons -->
+  <script>
+    // Create font awesome icons manually since we're not including the full library
+    const style = document.createElement('style');
+    style.textContent = `
+      .fas {
+        display: inline-block;
+        font-style: normal;
+        font-variant: normal;
+        text-rendering: auto;
+        line-height: 1;
+        margin-right: 5px;
+      }
+      .fa-plug:before { content: "🔌"; }
+      .fa-check:before { content: "✓"; }
+      .fa-fire:before { content: "🔥"; }
+      .fa-wallet:before { content: "💰"; }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
